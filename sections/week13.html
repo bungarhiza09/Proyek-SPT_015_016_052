@@ -1,0 +1,94 @@
+
+<div id="tab-gpu" class="content">
+  <div class="section-title">Parallel Processing — GPU vs CPU</div>
+  <div class="section-sub">Simulasi pemrosesan paralel: CPU (few powerful cores) vs GPU (thousands of smaller cores).</div>
+
+  <div class="grid2">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>CPU vs GPU Core Architecture</h3>
+        <div class="cpu-gpu-compare">
+          <div class="processor-box" style="border-color:rgba(74,158,255,0.3)">
+            <h4 style="color:var(--blue)">CPU — 4 Cores</h4>
+            <div class="core-grid" id="cpu-cores"></div>
+            <div style="margin-top:10px;font-size:11px;color:var(--muted)">Optimized for serial, complex tasks.<br>Large cache, branch predictor, OOO exec.</div>
+          </div>
+          <div class="processor-box" style="border-color:rgba(167,139,250,0.3)">
+            <h4 style="color:var(--purple)">GPU — 3072 Cores</h4>
+            <div class="core-grid" id="gpu-cores"></div>
+            <div style="margin-top:10px;font-size:11px;color:var(--muted)">Thousands of simple, parallel threads.<br>SIMT: same instruction, many threads.</div>
+          </div>
+        </div>
+        <div class="controls" style="margin-top:12px">
+          <button onclick="runGPUSim()" class="primary">▶ Jalankan Matrix Multiply</button>
+          <button onclick="resetGPU()">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Speedup Perbandingan</h3>
+        <div id="speedup-chart" style="font-size:12px"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>CUDA / PyCUDA Implementation</h3>
+        <div class="code-block"><span class="kw">import</span> numpy <span class="kw">as</span> np
+<span class="kw">import</span> pycuda.autoinit
+<span class="kw">import</span> pycuda.driver <span class="kw">as</span> cuda
+<span class="kw">from</span> pycuda.compiler <span class="kw">import</span> SourceModule
+
+<span class="cm"># CUDA Kernel — runs on GPU</span>
+mod = <span class="fn">SourceModule</span>(<span class="str">"""
+__global__ void matrix_add(
+    float *a, float *b, float *c, int N) {
+    int idx = blockIdx.x * blockDim.x
+            + threadIdx.x;
+    if (idx < N) c[idx] = a[idx] + b[idx];
+}
+"""</span>)
+
+N = <span class="num">1024 * 1024</span>
+a = np.random.<span class="fn">randn</span>(N).<span class="fn">astype</span>(np.float32)
+b = np.random.<span class="fn">randn</span>(N).<span class="fn">astype</span>(np.float32)
+
+<span class="cm"># Transfer to GPU memory</span>
+a_gpu = cuda.<span class="fn">mem_alloc</span>(a.nbytes)
+b_gpu = cuda.<span class="fn">mem_alloc</span>(b.nbytes)
+c_gpu = cuda.<span class="fn">mem_alloc</span>(a.nbytes)
+cuda.<span class="fn">memcpy_htod</span>(a_gpu, a)
+cuda.<span class="fn">memcpy_htod</span>(b_gpu, b)
+
+<span class="cm"># Launch: 256 threads per block</span>
+func = mod.<span class="fn">get_function</span>(<span class="str">"matrix_add"</span>)
+func(a_gpu, b_gpu, c_gpu, np.int32(N),
+     block=(<span class="num">256</span>,<span class="num">1</span>,<span class="num">1</span>),
+     grid=(N//<span class="num">256</span>+<span class="num">1</span>,<span class="num">1</span>))
+
+<span class="cm"># Numba (simpler alternative)</span>
+<span class="kw">from</span> numba <span class="kw">import</span> cuda <span class="kw">as</span> nb_cuda
+
+<span class="fn">@nb_cuda.jit</span>
+<span class="kw">def</span> <span class="fn">add_kernel</span>(a, b, c):
+    i = nb_cuda.grid(<span class="num">1</span>)
+    <span class="kw">if</span> i < a.shape[<span class="num">0</span>]: c[i] = a[i] + b[i]</div>
+      </div>
+
+      <div class="card">
+        <h3>CUDA Thread Hierarchy</h3>
+        <div style="font-size:12px;line-height:1.9;color:var(--muted)">
+          <div>🟦 <b style="color:var(--text)">Grid</b> — kumpulan semua blocks</div>
+          <div>🔷 <b style="color:var(--text)">Block</b> — kumpulan threads (max 1024 threads)</div>
+          <div>⚡ <b style="color:var(--text)">Thread</b> — unit eksekusi terkecil di GPU</div>
+          <div style="margin-top:8px;padding:8px;background:var(--bg);border-radius:6px">
+            <code style="color:var(--amber)">idx = blockIdx.x * blockDim.x + threadIdx.x</code><br>
+            <span style="color:var(--muted)">Global thread index untuk akses array paralel</span>
+          </div>
+          <div style="margin-top:8px"><span class="badge badge-purple">SM</span> 1 Streaming Multiprocessor menjalankan multiple blocks secara bersamaan</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

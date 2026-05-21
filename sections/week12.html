@@ -1,0 +1,82 @@
+
+<div id="tab-conc" class="content">
+  <div class="section-title">Concurrency in Distributed Systems</div>
+  <div class="section-sub">Simulasi Thread Pool — dispatcher thread mendelegasikan request ke worker threads.</div>
+
+  <div class="grid2">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Thread Pool Dispatcher</h3>
+        <div class="stat-row">
+          <div class="stat"><div class="val" id="tp-idle" style="color:var(--green)">4</div><div class="lbl">Idle</div></div>
+          <div class="stat"><div class="val" id="tp-busy" style="color:var(--amber)">0</div><div class="lbl">Busy</div></div>
+          <div class="stat"><div class="val" id="tp-done" style="color:var(--blue)">0</div><div class="lbl">Done</div></div>
+          <div class="stat"><div class="val" id="tp-queued" style="color:var(--purple)">0</div><div class="lbl">Queued</div></div>
+        </div>
+        <div class="thread-pool" id="thread-pool-ui"></div>
+        <div style="margin-top:12px;font-size:12px;color:var(--muted);margin-bottom:6px">Request Queue:</div>
+        <div class="req-queue" id="req-queue"></div>
+        <div class="controls" style="margin-top:10px">
+          <button onclick="addRequest('HTTP')" class="primary">+ HTTP Request</button>
+          <button onclick="addRequest('DB')">+ DB Query</button>
+          <button onclick="addRequest('File')">+ File I/O</button>
+          <button onclick="floodRequests()" class="danger">⚡ Flood (10 req)</button>
+          <button onclick="resetPool()">↺ Reset</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Model Arsitektur Server</h3>
+        <div style="font-size:12px;line-height:1.7">
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="badge badge-blue">Sequential</span> <span style="color:var(--muted)">1 request sekaligus, antrian panjang</span></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="badge badge-amber">Thread/Request</span> <span style="color:var(--muted)">Thread baru tiap request, overhead besar</span></div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px"><span class="badge badge-green">Thread Pool ✓</span> <span style="color:var(--muted)">Pre-spawn, reuse thread, efisien</span></div>
+          <div style="display:flex;gap:8px;align-items:center"><span class="badge badge-purple">Async Loop</span> <span style="color:var(--muted)">Single thread, non-blocking I/O</span></div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Implementasi Python</h3>
+        <div class="code-block"><span class="kw">from</span> concurrent.futures <span class="kw">import</span> ThreadPoolExecutor
+<span class="kw">import</span> threading, queue, time
+
+<span class="cm"># === Thread Pool (Python stdlib) ===</span>
+<span class="kw">with</span> <span class="fn">ThreadPoolExecutor</span>(max_workers=<span class="num">4</span>) <span class="kw">as</span> pool:
+    futures = [
+        pool.<span class="fn">submit</span>(handle_request, req)
+        <span class="kw">for</span> req <span class="kw">in</span> request_queue
+    ]
+    results = [f.<span class="fn">result</span>() <span class="kw">for</span> f <span class="kw">in</span> futures]
+
+<span class="cm"># === Manual Dispatcher-Worker Pattern ===</span>
+<span class="cls">class</span> <span class="fn">ThreadPool</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, n_workers=<span class="num">4</span>):
+        self.queue = queue.<span class="fn">Queue</span>()
+        self.workers = []
+        <span class="kw">for</span> _ <span class="kw">in</span> <span class="fn">range</span>(n_workers):
+            t = threading.<span class="fn">Thread</span>(
+                target=self._worker, daemon=<span class="kw">True</span>)
+            t.<span class="fn">start</span>()
+            self.workers.<span class="fn">append</span>(t)
+
+    <span class="kw">def</span> <span class="fn">_worker</span>(self):
+        <span class="kw">while True</span>:
+            fn, args = self.queue.<span class="fn">get</span>()
+            <span class="kw">try</span>:
+                <span class="fn">fn</span>(*args)
+            <span class="kw">finally</span>:
+                self.queue.<span class="fn">task_done</span>()
+
+    <span class="kw">def</span> <span class="fn">submit</span>(self, fn, *args):
+        self.queue.<span class="fn">put</span>((fn, args))
+
+pool = <span class="fn">ThreadPool</span>(n_workers=<span class="num">4</span>)
+pool.<span class="fn">submit</span>(handle_request, <span class="str">"GET /api"</span>)</div>
+      </div>
+      <div id="conc-log" class="log"></div>
+    </div>
+  </div>
+</div>
+

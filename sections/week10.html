@@ -1,0 +1,87 @@
+
+<div id="tab-async" class="content">
+  <div class="section-title">Asynchronous Programming</div>
+  <div class="section-sub">Simulasi event loop Python asyncio — tugas I/O tidak memblokir CPU.</div>
+
+  <div class="grid2">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Event Loop Simulator</h3>
+        <div style="display:flex;align-items:center;gap:24px;padding:8px 0">
+          <div class="event-loop-wrap">
+            <div class="loop-circle">
+              <div class="loop-spin" id="loop-spin"></div>
+              <div class="label">EVENT</div>
+              <div class="label">LOOP</div>
+            </div>
+          </div>
+          <div style="flex:1">
+            <div style="margin-bottom:8px;font-size:12px;color:var(--muted)">Task Queue</div>
+            <ul class="task-queue-list" id="task-queue"></ul>
+            <div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">
+              <button onclick="addTask('io')" class="primary" style="font-size:11px;padding:5px 10px">+ I/O Task</button>
+              <button onclick="addTask('cpu')" style="font-size:11px;padding:5px 10px">+ CPU Task</button>
+              <button onclick="runLoop()" class="success" style="font-size:11px;padding:5px 10px">▶ Run Loop</button>
+              <button onclick="clearTasks()" style="font-size:11px;padding:5px 10px">✕ Clear</button>
+            </div>
+          </div>
+        </div>
+        <div id="async-log" class="log" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h3>Sync vs Async — Perbandingan Waktu</h3>
+        <div class="controls">
+          <button onclick="simComparison()" class="primary">▶ Simulasikan 3 Task (2s each)</button>
+        </div>
+        <div id="comparison-bars" style="font-size:12px"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>asyncio — Implementasi Python</h3>
+        <div class="code-block"><span class="kw">import</span> asyncio
+
+<span class="kw">async def</span> <span class="fn">fetch_data</span>(name, delay):
+    <span class="cm"># Non-blocking I/O operation</span>
+    <span class="fn">print</span>(<span class="str">f"[{name}] Starting..."</span>)
+    <span class="kw">await</span> asyncio.<span class="fn">sleep</span>(delay)  <span class="cm"># yields CPU</span>
+    <span class="fn">print</span>(<span class="str">f"[{name}] Done after {delay}s"</span>)
+    <span class="kw">return</span> <span class="str">f"result-{name}"</span>
+
+<span class="kw">async def</span> <span class="fn">main</span>():
+    <span class="cm"># Run concurrently, not sequentially</span>
+    results = <span class="kw">await</span> asyncio.<span class="fn">gather</span>(
+        <span class="fn">fetch_data</span>(<span class="str">"DB"</span>, <span class="num">2</span>),
+        <span class="fn">fetch_data</span>(<span class="str">"API"</span>, <span class="num">1.5</span>),
+        <span class="fn">fetch_data</span>(<span class="str">"File"</span>, <span class="num">1</span>),
+    )
+    <span class="cm"># Total time ≈ 2s, not 4.5s!</span>
+    <span class="kw">return</span> results
+
+asyncio.<span class="fn">run</span>(<span class="fn">main</span>())
+
+<span class="cm"># Callback-based (older style)</span>
+<span class="kw">def</span> <span class="fn">on_complete</span>(future):
+    <span class="fn">print</span>(<span class="str">f"Callback: {future.result()}"</span>)
+
+loop = asyncio.<span class="fn">get_event_loop</span>()
+task = loop.<span class="fn">create_task</span>(<span class="fn">fetch_data</span>(<span class="str">"X"</span>, <span class="num">1</span>))
+task.<span class="fn">add_done_callback</span>(on_complete)</div>
+      </div>
+
+      <div class="card">
+        <h3>Konsep Kunci</h3>
+        <div class="timeline">
+          <div class="tl-item"><b>Coroutine</b> — fungsi <code>async def</code>, bisa di-<i>suspend</i></div>
+          <div class="tl-item"><b>await</b> — menyerahkan kontrol ke event loop sampai operasi selesai</div>
+          <div class="tl-item"><b>Event Loop</b> — mengelola antrean coroutine dan I/O callbacks</div>
+          <div class="tl-item"><b>gather()</b> — menjalankan banyak coroutine secara bersamaan</div>
+          <div class="tl-item"><b>Non-blocking</b> — CPU tidak idle saat menunggu I/O</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

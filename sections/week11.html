@@ -1,0 +1,101 @@
+
+<div id="tab-sync" class="content">
+  <div class="section-title">Synchronization — Lamport Clock</div>
+  <div class="section-sub">Simulasi Logical Clock (Lamport) antar 3 proses terdistribusi.</div>
+
+  <div class="grid2">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Lamport Clock Simulator</h3>
+        <div class="stat-row">
+          <div class="stat"><div class="val" id="lc-p1" style="color:var(--purple)">0</div><div class="lbl">P1 Clock</div></div>
+          <div class="stat"><div class="val" id="lc-p2" style="color:var(--blue)">0</div><div class="lbl">P2 Clock</div></div>
+          <div class="stat"><div class="val" id="lc-p3" style="color:var(--teal)">0</div><div class="lbl">P3 Clock</div></div>
+        </div>
+        <div class="controls" style="margin-bottom:8px">
+          <button onclick="lcEvent(0)">P1 Internal Event</button>
+          <button onclick="lcEvent(1)">P2 Internal Event</button>
+          <button onclick="lcEvent(2)">P3 Internal Event</button>
+        </div>
+        <div class="controls" style="margin-bottom:8px">
+          <button onclick="lcSend(0,1)" class="primary">P1 → P2</button>
+          <button onclick="lcSend(1,2)" class="primary">P2 → P3</button>
+          <button onclick="lcSend(2,0)" class="primary">P3 → P1</button>
+          <button onclick="lcSend(0,2)" class="primary">P1 → P3</button>
+        </div>
+        <div class="controls">
+          <button onclick="resetLC()" class="danger">↺ Reset Semua</button>
+        </div>
+        <div id="lc-log" class="log"></div>
+      </div>
+
+      <div class="card">
+        <h3>Aturan Lamport Clock</h3>
+        <div style="font-size:12px;line-height:1.9;color:var(--muted)">
+          <div>📌 <b style="color:var(--text)">Rule 1:</b> Sebelum event internal → C[i]++</div>
+          <div>📌 <b style="color:var(--text)">Rule 2:</b> Sebelum kirim pesan → C[i]++, sertakan timestamp</div>
+          <div>📌 <b style="color:var(--text)">Rule 3:</b> Saat terima pesan(ts) → C[j] = max(C[j], ts) + 1</div>
+          <div style="margin-top:10px;padding:8px;background:var(--bg);border-radius:6px">
+            <span style="color:var(--amber)">Properti:</span> Jika A→B (A sebelum B), maka C(A) &lt; C(B).<br>
+            Sebaliknya tidak selalu berlaku (tidak total order).
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Implementasi Python</h3>
+        <div class="code-block"><span class="kw">import</span> threading
+
+<span class="cls">class</span> <span class="fn">LamportClock</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self):
+        self.time = <span class="num">0</span>
+        self.lock = threading.<span class="fn">Lock</span>()
+
+    <span class="kw">def</span> <span class="fn">tick</span>(self):
+        <span class="kw">with</span> self.lock:
+            self.time += <span class="num">1</span>
+            <span class="kw">return</span> self.time
+
+    <span class="kw">def</span> <span class="fn">send_event</span>(self):
+        <span class="cm"># Rule 2: increment before send</span>
+        <span class="kw">return</span> self.<span class="fn">tick</span>()
+
+    <span class="kw">def</span> <span class="fn">receive_event</span>(self, received_ts):
+        <span class="cm"># Rule 3: max(local, received) + 1</span>
+        <span class="kw">with</span> self.lock:
+            self.time = <span class="fn">max</span>(self.time, received_ts) + <span class="num">1</span>
+            <span class="kw">return</span> self.time
+
+<span class="cm"># Contoh penggunaan</span>
+p1 = <span class="fn">LamportClock</span>()
+p2 = <span class="fn">LamportClock</span>()
+
+ts = p1.<span class="fn">send_event</span>()    <span class="cm"># P1 kirim, ts=1</span>
+p2.<span class="fn">receive_event</span>(ts)    <span class="cm"># P2 terima, clock=2</span>
+
+<span class="cm"># Idempotency — safe retry</span>
+<span class="kw">def</span> <span class="fn">idempotent_request</span>(key, op):
+    <span class="kw">if</span> already_done(key): <span class="kw">return</span> get_result(key)
+    result = <span class="fn">execute</span>(op)
+    store_result(key, result)
+    <span class="kw">return</span> result</div>
+      </div>
+
+      <div class="card">
+        <h3>Replication &amp; Idempotency</h3>
+        <div style="font-size:12px;line-height:1.7;color:var(--muted)">
+          <div style="margin-bottom:8px"><span class="badge badge-green">Idempotent</span> <span style="color:var(--text)">HTTP GET, DELETE, PUT</span> — aman di-retry</div>
+          <div style="margin-bottom:8px"><span class="badge badge-red">Non-Idempotent</span> <span style="color:var(--text)">HTTP POST (create)</span> — dapat duplikat</div>
+          <div style="margin-bottom:8px"><span class="badge badge-blue">Solusi</span> Idempotency Key — ID unik per request</div>
+          <div style="padding:8px;background:var(--bg);border-radius:6px;margin-top:8px">
+            <b style="color:var(--amber)">Strategi:</b> Safe Retry + Timeout<br>
+            Simpan hasil operasi dengan key → cek sebelum eksekusi ulang
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+

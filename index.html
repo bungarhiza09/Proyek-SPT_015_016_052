@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Distributed Systems Simulator</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<header>
+  <h1>🖥️ Distributed Systems Simulator</h1>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('ft')" data-tab="ft">W9</div>
+  <div class="tab" onclick="switchTab('async')" data-tab="async">W10</div>
+  <div class="tab" onclick="switchTab('sync')" data-tab="sync">W11</div>
+  <div class="tab" onclick="switchTab('conc')" data-tab="conc">W12</div>
+  <div class="tab" onclick="switchTab('gpu')" data-tab="gpu">W13</div>
+</div>
+
+<div id="tab-ft" class="content active"></div>
+<div id="tab-async" class="content"></div>
+<div id="tab-sync" class="content"></div>
+<div id="tab-conc" class="content"></div>
+<div id="tab-gpu" class="content"></div>
+
+<script>
+async function loadSection(id, file) {
+  const res = await fetch(file);
+  const html = await res.text();
+  document.getElementById(id).innerHTML = html;
+}
+
+async function init() {
+  await loadSection('tab-ft', 'sections/week9.html');
+  await loadSection('tab-async', 'sections/week10.html');
+  await loadSection('tab-sync', 'sections/week11.html');
+  await loadSection('tab-conc', 'sections/week12.html');
+  await loadSection('tab-gpu', 'sections/week13.html');
+}
+
+init();
+</script>
+
+<script src="js/main.js"></script>
+</body>
+</html>

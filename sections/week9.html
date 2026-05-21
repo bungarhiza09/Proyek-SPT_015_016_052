@@ -1,0 +1,78 @@
+
+<div id="tab-ft" class="content active">
+  <div class="section-title">Fault Tolerance</div>
+  <div class="section-sub">Klik node untuk mensimulasikan kegagalan proses. Sistem menggunakan k-fault tolerance dengan replikasi.</div>
+
+  <div class="grid2">
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Process Group (k-fault tolerant)</h3>
+        <div class="stat-row">
+          <div class="stat"><div class="val" id="ft-alive" style="color:var(--green)">5</div><div class="lbl">Alive</div></div>
+          <div class="stat"><div class="val" id="ft-failed" style="color:var(--red)">0</div><div class="lbl">Failed</div></div>
+          <div class="stat"><div class="val" id="ft-status" style="color:var(--green);font-size:14px">OK</div><div class="lbl">Status</div></div>
+        </div>
+        <div class="node-grid" id="node-grid"></div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="resetNodes()">↺ Reset</button>
+          <button class="primary" onclick="runPaxos()">▶ Run Paxos</button>
+          <select id="k-select" style="background:var(--bg3);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:6px;font-size:13px">
+            <option value="1">k=1 (need 2+ servers)</option>
+            <option value="2" selected>k=2 (need 3+ servers)</option>
+            <option value="3">k=3 (need 4+ servers)</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Redundancy Types</h3>
+        <div style="display:flex;gap:8px;margin-bottom:10px">
+          <button onclick="showRedundancy('info')">Information</button>
+          <button onclick="showRedundancy('time')">Time</button>
+          <button onclick="showRedundancy('physical')">Physical</button>
+        </div>
+        <div id="redundancy-desc" style="font-size:12px;color:var(--muted);line-height:1.7;padding:10px;background:var(--bg);border-radius:6px"></div>
+      </div>
+    </div>
+
+    <div>
+      <div class="card" style="margin-bottom:16px">
+        <h3>Paxos Phases</h3>
+        <div id="paxos-phases">
+          <div class="paxos-phase" id="phase-prepare"><span class="ph-badge badge-blue">Phase 1a</span> <b>PREPARE(n)</b> — Leader mengirim nomor proposal ke semua acceptor</div>
+          <div class="paxos-phase" id="phase-promise"><span class="ph-badge badge-purple">Phase 1b</span> <b>PROMISE</b> — Acceptor merespons jika n lebih besar dari yang pernah diterima</div>
+          <div class="paxos-phase" id="phase-accept"><span class="ph-badge badge-amber">Phase 2a</span> <b>ACCEPT(n,v)</b> — Leader mengirim nilai v dengan proposal n</div>
+          <div class="paxos-phase" id="phase-learn"><span class="ph-badge badge-green">Phase 2b</span> <b>LEARN(v)</b> — Acceptor menerima, Learner belajar nilai v</div>
+        </div>
+        <div id="paxos-log" class="log" style="margin-top:10px"></div>
+      </div>
+
+      <div class="card">
+        <h3>Implementasi Python</h3>
+        <div class="code-block"><span class="kw">import</span> threading, time, random
+
+<span class="cls">class</span> <span class="fn">PaxosAcceptor</span>:
+    <span class="kw">def</span> <span class="fn">__init__</span>(self, pid):
+        self.pid = pid
+        self.promised_n = <span class="num">-1</span>
+        self.accepted = <span class="kw">None</span>
+        self.alive = <span class="kw">True</span>
+
+    <span class="kw">def</span> <span class="fn">prepare</span>(self, n):
+        <span class="kw">if not</span> self.alive: <span class="kw">return None</span>
+        <span class="kw">if</span> n > self.promised_n:
+            self.promised_n = n
+            <span class="kw">return</span> (<span class="str">"promise"</span>, self.accepted)
+        <span class="kw">return None</span>
+
+    <span class="kw">def</span> <span class="fn">accept</span>(self, n, v):
+        <span class="kw">if not</span> self.alive: <span class="kw">return False</span>
+        <span class="kw">if</span> n >= self.promised_n:
+            self.accepted = (n, v)
+            <span class="kw">return True</span>
+        <span class="kw">return False</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
